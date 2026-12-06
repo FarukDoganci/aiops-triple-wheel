@@ -1,0 +1,6 @@
+# Never commit real exam data
+*.json
+!package.json
+*.csv
+.DS_Store
+node_modules/

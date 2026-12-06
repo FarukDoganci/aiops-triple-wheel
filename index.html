@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>AI Ops – Triple Wheel Examination</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='8' r='6.5' fill='%232F4B63'/%3E%3Ccircle cx='8.5' cy='21' r='6.5' fill='%2331574D'/%3E%3Ccircle cx='23.5' cy='21' r='6.5' fill='%23A5711C'/%3E%3Ccircle cx='16' cy='17' r='3.4' fill='%23C4412E'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================ SETUP ============================ -->
+<section id="setup" class="screen setup" aria-labelledby="setup-title">
+  <header class="setup-head">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="8" r="6.5" fill="#2F4B63"/>
+        <circle cx="8.5" cy="21" r="6.5" fill="#31574D"/>
+        <circle cx="23.5" cy="21" r="6.5" fill="#A5711C"/>
+        <circle cx="16" cy="17" r="3.4" fill="#C4412E"/>
+      </svg>
+      <div>
+        <h1 id="setup-title">AI Ops</h1>
+        <p class="subtitle">Triple Wheel Examination</p>
+      </div>
+    </div>
+    <p class="lede">Oral final examination. Three wheels select who presents, which topic is presented and who asks the follow-up question.</p>
+  </header>
+
+  <div class="setup-grid">
+    <section class="panel">
+      <h2><span class="no">01</span>Students</h2>
+      <p class="help">Paste one name per line – from Excel, Moodle or any other list.</p>
+      <textarea id="names-input" spellcheck="false" autocomplete="off" aria-label="Student list, one name per line" placeholder="Anna Keller&#10;Luca Meier&#10;Sofia Brunner&#10;…"></textarea>
+      <div class="row between">
+        <span id="names-count" class="stat">0 students detected</span>
+        <button type="button" class="link" id="btn-demo">Insert demo list</button>
+      </div>
+      <div id="dup-box" class="notice warn" hidden>
+        <p id="dup-text"></p>
+        <button type="button" class="btn small" id="btn-dedupe">Remove duplicates</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="no">02</span>Attendance · Day 1</h2>
+      <div class="row between">
+        <span id="att-count" class="stat">Paste names first</span>
+        <span class="row gap">
+          <button type="button" class="link" id="att-all">Select all</button>
+          <button type="button" class="link" id="att-none">Deselect all</button>
+        </span>
+      </div>
+      <ul id="att-list" class="checklist"></ul>
+    </section>
+
+    <section class="panel">
+      <h2><span class="no">03</span>Topics &amp; Options</h2>
+      <label class="field">
+        <span>Topics – one per line</span>
+        <textarea id="topics-input" rows="6" spellcheck="false"></textarea>
+      </label>
+      <p id="topics-msg" class="help"></p>
+      <div class="field-row">
+        <label class="field">
+          <span>Presentation days</span>
+          <select id="days-input"></select>
+        </label>
+        <label class="field">
+          <span>Mode</span>
+          <select id="mode-input">
+            <option value="guided" selected>Guided (recommended)</option>
+            <option value="free">Free</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <footer class="setup-foot">
+    <p class="privacy">All data stays in this browser tab. Nothing is stored or transmitted – use <em>Save session</em> to continue on another day.</p>
+    <div class="row gap">
+      <button type="button" class="btn" id="btn-load-setup">Load session</button>
+      <button type="button" class="btn primary" id="btn-start" disabled>Start new exam</button>
+    </div>
+  </footer>
+  <p id="setup-error" class="error" role="alert"></p>
+</section>
+
+<!-- ============================ EXAM ============================ -->
+<section id="exam" class="screen exam" hidden>
+  <header class="topbar">
+    <div class="brand-sm"><strong>AI Ops</strong><span>Triple Wheel Examination</span></div>
+    <div class="status" id="status-line"></div>
+    <div class="tools">
+      <span id="unsaved" class="badge" hidden></span>
+      <button type="button" class="tool" id="btn-save">Save</button>
+      <button type="button" class="tool" id="btn-overview" aria-expanded="false" aria-controls="overview">Overview</button>
+      <button type="button" class="tool" id="btn-settings">Settings</button>
+      <button type="button" class="tool" id="btn-sound" aria-pressed="true">Sound on</button>
+      <button type="button" class="tool" id="btn-fullscreen">Fullscreen</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="machine">
+      <svg id="machine" viewBox="0 0 1040 1000" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Examination wheels"></svg>
+    </div>
+
+    <aside class="results" aria-label="Selected results">
+      <div class="result" data-wheel="presenter">
+        <div class="result-head">
+          <span class="result-no">01</span><span class="result-label">Presenter</span>
+          <button type="button" class="lock" aria-pressed="false" hidden>Lock</button>
+        </div>
+        <div class="result-value" aria-live="polite">—</div>
+        <div class="result-meta"></div>
+      </div>
+      <div class="result" data-wheel="topic">
+        <div class="result-head">
+          <span class="result-no">02</span><span class="result-label">Topic</span>
+          <button type="button" class="lock" aria-pressed="false" hidden>Lock</button>
+        </div>
+        <div class="result-value" aria-live="polite">—</div>
+        <div class="result-meta"></div>
+      </div>
+      <div class="result" data-wheel="questioner">
+        <div class="result-head">
+          <span class="result-no">03</span><span class="result-label">Questioner</span>
+          <button type="button" class="lock" aria-pressed="false" hidden>Lock</button>
+        </div>
+        <div class="result-value" aria-live="polite">—</div>
+        <div class="result-meta"></div>
+      </div>
+
+      <div class="phase">
+        <ol class="steps" id="steps">
+          <li>Presenter &amp; Topic</li>
+          <li>Questioner</li>
+          <li>Complete</li>
+        </ol>
+        <p id="hint" class="hint"></p>
+        <div id="free-controls" class="row gap" hidden>
+          <button type="button" class="btn primary" id="btn-complete">Complete round</button>
+          <button type="button" class="btn" id="btn-discard">Discard round</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <aside id="overview" class="drawer" aria-label="Examination overview">
+    <header class="drawer-head">
+      <h2>Overview</h2>
+      <button type="button" class="tool" id="btn-close-overview">Close</button>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-tab="students" aria-selected="true">Students</button>
+      <button type="button" class="tab" role="tab" data-tab="topics" aria-selected="false">Topics</button>
+      <button type="button" class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
+      <button type="button" class="tab" role="tab" data-tab="controls" aria-selected="false">Controls</button>
+    </nav>
+    <div id="overview-body" class="drawer-body"></div>
+  </aside>
+</section>
+
+<!-- ============================ SHARED ============================ -->
+<dialog id="dlg" class="dialog" aria-labelledby="dlg-title">
+  <h2 id="dlg-title"></h2>
+  <div id="dlg-body" class="dlg-body"></div>
+  <div id="dlg-actions" class="dlg-actions"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-input" accept=".json,application/json" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>

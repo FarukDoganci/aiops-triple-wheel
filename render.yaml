@@ -1,0 +1,26 @@
+# Render Blueprint – static site, no build step.
+# Render → New → Blueprint → select this repository.
+services:
+  - type: web
+    name: aiops-triple-wheel
+    runtime: static
+    buildCommand: echo "No build step required"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      # The app never talks to any server: connect-src 'none' enforces that technically.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex

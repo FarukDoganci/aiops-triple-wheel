@@ -326,8 +326,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); width: 1
 .hub:active:not([aria-disabled="true"]) .hub-face { fill: var(--paper-2); }
 .hub-ring { fill: none; stroke-width: 3; }
 .hub-hex { fill: none; stroke: rgba(0, 0, 0, .08); stroke-width: 1.5; }
-.hub-name { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-anchor: middle; }
-.hub-cta { font-size: 13.5px; font-weight: 700; letter-spacing: .09em; text-anchor: middle; fill: var(--ink); }
+.hub-name { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-anchor: middle; }
+.hub-cta { font-size: 12.5px; font-weight: 700; letter-spacing: .09em; text-anchor: middle; fill: var(--ink); }
 .hub[aria-disabled="true"] { cursor: default; }
 .hub[aria-disabled="true"] .hub-cta, .hub[aria-disabled="true"] .hub-ring { opacity: .3; }
 .hub.is-locked .hub-cta { opacity: .75; letter-spacing: .16em; }
@@ -338,7 +338,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); width: 1
 .bearing-inner { fill: #E6E3DD; stroke: #B7B3AA; stroke-width: 1; }
 .center-face { fill: var(--ink); transition: fill .2s; }
 .center-ring { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1.5; }
-.center-text { font-size: 18px; font-weight: 700; letter-spacing: .08em; text-anchor: middle; fill: var(--paper); }
+.center-text { font-size: 17px; font-weight: 700; letter-spacing: .07em; text-anchor: middle; fill: var(--paper); }
 .center-sub { font-size: 9.5px; font-weight: 700; letter-spacing: .18em; text-anchor: middle; fill: #9C988F; }
 .center:hover:not([aria-disabled="true"]) .center-face { fill: #000; }
 .center.is-accent .center-face { fill: var(--red); }

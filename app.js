@@ -179,13 +179,13 @@ const Logic = (() => {
   function createExam({ names, presentFlags, topics, settings, now = new Date().toISOString() }) {
     const clean = names.map(cleanName).filter(Boolean);
     const [minS, maxS] = CONFIG.limits.students;
-    if (clean.length < minS) throw new Error(`At least ${minS} students are required.`);
-    if (clean.length > maxS) throw new Error(`At most ${maxS} students are supported.`);
-    if (parseNames(clean.join('\n')).duplicates.length) throw new Error('The student list contains duplicate names.');
-    if (clean.some((n) => n.length > CONFIG.limits.nameLength)) throw new Error('A student name is too long.');
+    if (clean.length < minS) throw new Error(`Es werden mindestens ${minS} Studierende benötigt.`);
+    if (clean.length > maxS) throw new Error(`Es werden höchstens ${maxS} Studierende unterstützt.`);
+    if (parseNames(clean.join('\n')).duplicates.length) throw new Error('Die Liste enthält doppelte Namen.');
+    if (clean.some((n) => n.length > CONFIG.limits.nameLength)) throw new Error('Ein Name ist zu lang.');
     const topicNames = topics.map(cleanName).filter(Boolean);
-    if (!topicNames.length) throw new Error('At least one topic is required.');
-    if (uniqueNames(topicNames).length !== topicNames.length) throw new Error('Topic names must be unique.');
+    if (!topicNames.length) throw new Error('Mindestens ein Thema ist erforderlich.');
+    if (uniqueNames(topicNames).length !== topicNames.length) throw new Error('Themennamen müssen eindeutig sein.');
     const width = Math.max(2, String(clean.length).length);
     const students = clean.map((name, i) => ({ id: 's' + String(i + 1).padStart(width, '0'), name }));
     return {
@@ -398,11 +398,11 @@ const Logic = (() => {
 
   function completeRound(state, now = new Date().toISOString()) {
     const d = derive(state);
-    if (!canComplete(state, d)) throw new Error('The round is not complete yet.');
+    if (!canComplete(state, d)) throw new Error('Die Runde ist noch nicht vollständig.');
     const cr = state.currentRound;
-    if (!d.present.has(cr.presenterId) || d.presentedRound.has(cr.presenterId)) throw new Error('Invalid presenter.');
+    if (!d.present.has(cr.presenterId) || d.presentedRound.has(cr.presenterId)) throw new Error('Ungültige präsentierende Person.');
     if (cr.questionerId && (cr.questionerId === cr.presenterId || !d.present.has(cr.questionerId))) {
-      throw new Error('Invalid questioner.');
+      throw new Error('Ungültige fragende Person.');
     }
     const round = {
       round: state.history.length + 1,
@@ -420,7 +420,7 @@ const Logic = (() => {
   }
 
   function undoLastRound(state) {
-    if (!state.history.length) throw new Error('There is no completed round to undo.');
+    if (!state.history.length) throw new Error('Es gibt keine abgeschlossene Runde zum Rückgängigmachen.');
     state.currentRound = null;
     const r = state.history.pop();
     // Undoing the last round of an ended day re-opens that day.
@@ -442,7 +442,7 @@ const Logic = (() => {
 
   function endDay(state) {
     if (state.dayStatus === 'ended') return;
-    if (state.currentRound && state.currentRound.presenterId) throw new Error('Complete or discard the open round first.');
+    if (state.currentRound && state.currentRound.presenterId) throw new Error('Bitte zuerst die offene Runde abschliessen oder verwerfen.');
     state.currentRound = null;
     state.dayStatus = 'ended';
   }
@@ -452,7 +452,7 @@ const Logic = (() => {
   }
 
   function startNextDay(state, presentIds) {
-    if (state.dayStatus !== 'ended') throw new Error('End the current day first.');
+    if (state.dayStatus !== 'ended') throw new Error('Bitte zuerst den aktuellen Tag beenden.');
     const set = new Set(presentIds);
     state.currentDay += 1;
     state.settings.numberOfDays = Math.max(state.settings.numberOfDays, state.currentDay);
@@ -522,23 +522,23 @@ const Logic = (() => {
     const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
     const isInt = (v) => Number.isInteger(v);
 
-    if (!isObj(raw)) return { ok: false, errors: ['The file does not contain a session object.'] };
+    if (!isObj(raw)) return { ok: false, errors: ['Die Datei enthält kein Session-Objekt.'] };
     if (raw.schemaVersion !== CONFIG.schemaVersion) {
-      return { ok: false, errors: [`Unsupported schema version: ${String(raw.schemaVersion)}.`] };
+      return { ok: false, errors: [`Nicht unterstützte Schema-Version: ${String(raw.schemaVersion)}.`] };
     }
 
     // settings
     const s = raw.settings;
-    if (!isObj(s)) fail('Settings are missing.');
+    if (!isObj(s)) fail('Einstellungen fehlen.');
     else {
       const L = CONFIG.limits;
-      if (!MODES.includes(s.mode)) fail('settings.mode is invalid.');
+      if (!MODES.includes(s.mode)) fail('settings.mode ist ungültig.');
       for (const k of ['questionWeightFactor', 'presentationBonus']) {
-        if (typeof s[k] !== 'number' || !(s[k] >= L[k][0] && s[k] <= L[k][1])) fail(`settings.${k} is out of range.`);
+        if (typeof s[k] !== 'number' || !(s[k] >= L[k][0] && s[k] <= L[k][1])) fail(`settings.${k} liegt ausserhalb des gültigen Bereichs.`);
       }
-      if (typeof s.sound !== 'boolean') fail('settings.sound must be true or false.');
+      if (typeof s.sound !== 'boolean') fail('settings.sound muss true oder false sein.');
       if (!isInt(s.numberOfDays) || s.numberOfDays < L.numberOfDays[0] || s.numberOfDays > L.numberOfDays[1]) {
-        fail('settings.numberOfDays is out of range.');
+        fail('settings.numberOfDays liegt ausserhalb des gültigen Bereichs.');
       }
     }
 
@@ -547,19 +547,19 @@ const Logic = (() => {
     const tIds = new Set();
     const checkList = (list, label, [lo, hi], ids) => {
       if (!Array.isArray(list) || list.length < lo || list.length > hi) {
-        fail(`${label}: expected between ${lo} and ${hi} entries.`);
+        fail(`${label}: zwischen ${lo} und ${hi} Einträge erwartet.`);
         return;
       }
       const keys = new Set();
       list.forEach((x, i) => {
         if (!isObj(x) || !isStr(x.id) || !isStr(x.name) || x.name.length > CONFIG.limits.nameLength) {
-          fail(`${label}[${i}] is invalid.`);
+          fail(`${label}[${i}] ist ungültig.`);
           return;
         }
-        if (ids.has(x.id)) fail(`${label}: duplicate id "${x.id}".`);
+        if (ids.has(x.id)) fail(`${label}: doppelte ID «${x.id}».`);
         ids.add(x.id);
         const k = nameKey(x.name);
-        if (keys.has(k)) fail(`${label}: duplicate name "${x.name}".`);
+        if (keys.has(k)) fail(`${label}: doppelter Name «${x.name}».`);
         keys.add(k);
       });
     };
@@ -568,25 +568,25 @@ const Logic = (() => {
     if (errors.length) return { ok: false, errors };
 
     // days & attendance
-    if (!isInt(raw.currentDay) || raw.currentDay < 1 || raw.currentDay > s.numberOfDays) fail('currentDay is invalid.');
-    if (!['active', 'ended'].includes(raw.dayStatus)) fail('dayStatus is invalid.');
-    if (!isObj(raw.attendance)) fail('attendance is missing.');
+    if (!isInt(raw.currentDay) || raw.currentDay < 1 || raw.currentDay > s.numberOfDays) fail('currentDay ist ungültig.');
+    if (!['active', 'ended'].includes(raw.dayStatus)) fail('dayStatus ist ungültig.');
+    if (!isObj(raw.attendance)) fail('attendance fehlt.');
     if (errors.length) return { ok: false, errors };
     const attendance = {};
     for (const key of Object.keys(raw.attendance)) {
       const day = Number(key);
-      if (!isInt(day) || day < 1 || day > raw.currentDay) fail(`attendance: unexpected day "${key}".`);
+      if (!isInt(day) || day < 1 || day > raw.currentDay) fail(`attendance: unerwarteter Tag «${key}».`);
     }
     for (let day = 1; day <= raw.currentDay; day++) {
       const list = raw.attendance[day];
       if (!Array.isArray(list)) {
-        fail(`attendance for day ${day} is missing.`);
+        fail(`attendance für Tag ${day} fehlt.`);
         continue;
       }
       const seen = new Set();
       for (const id of list) {
-        if (!sIds.has(id)) fail(`attendance day ${day}: unknown student "${String(id)}".`);
-        if (seen.has(id)) fail(`attendance day ${day}: duplicate entry "${id}".`);
+        if (!sIds.has(id)) fail(`attendance Tag ${day}: unbekannte Person «${String(id)}».`);
+        if (seen.has(id)) fail(`attendance Tag ${day}: doppelter Eintrag «${id}».`);
         seen.add(id);
       }
       attendance[day] = raw.students.filter((x) => seen.has(x.id)).map((x) => x.id);
@@ -595,29 +595,29 @@ const Logic = (() => {
     // history
     const presenters = new Set();
     const history = [];
-    if (!Array.isArray(raw.history)) fail('history is missing.');
+    if (!Array.isArray(raw.history)) fail('history fehlt.');
     else {
       let lastDay = 1;
       raw.history.forEach((r, i) => {
         const at = `history[${i}]`;
-        if (!isObj(r)) return fail(`${at} is invalid.`);
-        if (r.round !== i + 1) fail(`${at}: round number should be ${i + 1}.`);
-        if (!isInt(r.day) || r.day < lastDay || r.day > raw.currentDay) fail(`${at}: invalid day.`);
+        if (!isObj(r)) return fail(`${at} ist ungültig.`);
+        if (r.round !== i + 1) fail(`${at}: Rundennummer sollte ${i + 1} sein.`);
+        if (!isInt(r.day) || r.day < lastDay || r.day > raw.currentDay) fail(`${at}: ungültiger Tag.`);
         else lastDay = r.day;
-        if (!sIds.has(r.presenterId)) fail(`${at}: unknown presenter.`);
-        else if (presenters.has(r.presenterId)) fail(`${at}: student presented twice.`);
+        if (!sIds.has(r.presenterId)) fail(`${at}: unbekannte präsentierende Person.`);
+        else if (presenters.has(r.presenterId)) fail(`${at}: Person hat doppelt präsentiert.`);
         presenters.add(r.presenterId);
-        if (!tIds.has(r.topicId)) fail(`${at}: unknown topic.`);
+        if (!tIds.has(r.topicId)) fail(`${at}: unbekanntes Thema.`);
         if (r.questionerId !== null && (!sIds.has(r.questionerId) || r.questionerId === r.presenterId)) {
-          fail(`${at}: invalid questioner.`);
+          fail(`${at}: ungültige fragende Person.`);
         }
-        if (!MODES.includes(r.mode)) fail(`${at}: invalid mode.`);
-        if (typeof r.completedAt !== 'string') fail(`${at}: completedAt is missing.`);
+        if (!MODES.includes(r.mode)) fail(`${at}: ungültiger Modus.`);
+        if (typeof r.completedAt !== 'string') fail(`${at}: completedAt fehlt.`);
         const rs = isObj(r.respins) ? r.respins : {};
         const respins = {};
         for (const w of WHEELS) {
           const v = rs[w] ?? 0;
-          if (!isInt(v) || v < 0) fail(`${at}: invalid re-spin count.`);
+          if (!isInt(v) || v < 0) fail(`${at}: ungültige Anzahl erneuter Drehungen.`);
           respins[w] = v;
         }
         history.push({
@@ -637,22 +637,22 @@ const Logic = (() => {
     let currentRound = null;
     if (raw.currentRound !== null && raw.currentRound !== undefined) {
       const c = raw.currentRound;
-      if (!isObj(c)) fail('currentRound is invalid.');
+      if (!isObj(c)) fail('currentRound ist ungültig.');
       else {
         currentRound = emptyRound();
         const refOk = (v, ids) => v === null || v === undefined || ids.has(v);
-        if (!refOk(c.presenterId, sIds) || presenters.has(c.presenterId)) fail('currentRound: invalid presenter.');
-        if (!refOk(c.topicId, tIds)) fail('currentRound: invalid topic.');
-        if (!refOk(c.questionerId, sIds)) fail('currentRound: invalid questioner.');
+        if (!refOk(c.presenterId, sIds) || presenters.has(c.presenterId)) fail('currentRound: ungültige präsentierende Person.');
+        if (!refOk(c.topicId, tIds)) fail('currentRound: ungültiges Thema.');
+        if (!refOk(c.questionerId, sIds)) fail('currentRound: ungültige fragende Person.');
         if (c.questionerId && (c.questionerId === c.presenterId || !c.presenterId)) {
-          fail('currentRound: questioner requires a different presenter.');
+          fail('currentRound: fragende Person benötigt eine andere präsentierende Person.');
         }
-        if (raw.dayStatus === 'ended' && c.presenterId) fail('currentRound: open round on an ended day.');
+        if (raw.dayStatus === 'ended' && c.presenterId) fail('currentRound: offene Runde an einem beendeten Tag.');
         for (const w of WHEELS) {
           currentRound[FIELD[w]] = c[FIELD[w]] ?? null;
           currentRound.locks[w] = Boolean(c.locks?.[w]) && Boolean(currentRound[FIELD[w]]);
           const v = c.respins?.[w] ?? 0;
-          if (!isInt(v) || v < 0) fail('currentRound: invalid re-spin count.');
+          if (!isInt(v) || v < 0) fail('currentRound: ungültige Anzahl erneuter Drehungen.');
           currentRound.respins[w] = v;
         }
       }
@@ -682,27 +682,27 @@ const Logic = (() => {
     return s;
   }
 
-  /** Excel-compatible CSV (UTF-8 BOM, semicolon separator for CH/DE locales). */
+  /** Excel-compatible CSV (UTF-8 BOM, semicolon separator for CH/DE locales, German headers). */
   function buildCsv(state) {
     const d = derive(state);
     const days = Array.from({ length: Math.max(state.settings.numberOfDays, state.currentDay) }, (_, i) => i + 1);
     const header = [
       'Name',
-      ...days.map((n) => `Present Day ${n}`),
-      'Presented',
-      'Presentation Day',
-      'Presentation Round',
-      'Topic',
-      ...days.map((n) => `Questions Day ${n}`),
-      'Questions Total',
+      ...days.map((n) => `Anwesend Tag ${n}`),
+      'Präsentiert',
+      'Präsentationstag',
+      'Präsentationsrunde',
+      'Thema',
+      ...days.map((n) => `Fragen Tag ${n}`),
+      'Fragen total',
     ];
     const rows = state.students.map((s) => {
       const r = d.presentedRound.get(s.id);
       const q = d.q.get(s.id);
       return [
         s.name,
-        ...days.map((n) => (state.attendance[n] ? (state.attendance[n].includes(s.id) ? 'yes' : 'no') : '')),
-        r ? 'yes' : 'no',
+        ...days.map((n) => (state.attendance[n] ? (state.attendance[n].includes(s.id) ? 'ja' : 'nein') : '')),
+        r ? 'ja' : 'nein',
         r ? r.day : '',
         r ? r.round : '',
         r ? d.topicById.get(r.topicId)?.name ?? '' : '',
@@ -766,7 +766,7 @@ const Logic = (() => {
  * ------------------------------------------------------------------- */
 const WHEEL_DEF = Object.freeze({
   presenter: {
-    title: 'Presenter',
+    title: 'Präsentation',
     angle: -90, // top; pointer points outward from the machine centre
     colors: ['#2F4B63', '#46667F', '#6283A0'],
     text: ['#F4F2ED', '#F4F2ED', '#F4F2ED'],
@@ -774,7 +774,7 @@ const WHEEL_DEF = Object.freeze({
     readInward: false,
   },
   topic: {
-    title: 'Topic',
+    title: 'Thema',
     angle: 30, // bottom right
     colors: ['#A5711C', '#C08C33', '#D8AD5C'],
     text: ['#17150F', '#17150F', '#17150F'],
@@ -782,7 +782,7 @@ const WHEEL_DEF = Object.freeze({
     readInward: false,
   },
   questioner: {
-    title: 'Questioner',
+    title: 'Frage',
     angle: 150, // bottom left
     colors: ['#31574D', '#467264', '#64917F'],
     text: ['#F4F2ED', '#F4F2ED', '#F4F2ED'],
@@ -843,7 +843,7 @@ const View = (() => {
     const empty = el('g', { class: 'empty-note', visibility: 'hidden' }, g);
     el('circle', { cx, cy, r: G.r - G.tyre + 1, class: 'empty-disc' }, empty);
     const emptyText = el('text', { x: cx, y: cy - 140, class: 'empty-text' }, empty);
-    emptyText.textContent = 'NO OPTIONS';
+    emptyText.textContent = 'KEINE OPTIONEN';
     // tyre with fine grooves
     el('circle', { cx, cy, r: G.r - G.tyre / 2, class: 'tyre', 'stroke-width': G.tyre }, g);
     for (const off of [5, 10.5, 16]) el('circle', { cx, cy, r: G.r - off, class: 'tyre-groove' }, g);
@@ -898,7 +898,7 @@ const View = (() => {
     const def = WHEEL_DEF[key];
     const w = wheels[key];
     const { cx, cy } = w;
-    const g = el('g', { class: `hub hub-${key}`, role: 'button', tabindex: 0, 'aria-label': `Spin the ${def.title} wheel` }, parent);
+    const g = el('g', { class: `hub hub-${key}`, role: 'button', tabindex: 0, 'aria-label': `Rad «${def.title}» drehen` }, parent);
     el('circle', { cx, cy, r: G.hubBtnR, class: 'hub-face' }, g);
     el('circle', { cx, cy, r: G.hubBtnR - 6, class: 'hub-ring', stroke: def.ink }, g);
     const hex = Array.from({ length: 6 }, (_, i) => P(pt(cx, cy, 45, i * 60 + 30))).join(' ');
@@ -907,15 +907,15 @@ const View = (() => {
     name.textContent = def.title.toUpperCase();
     const l1 = el('text', { x: cx, y: cy + 4, class: 'hub-cta' }, g);
     const l2 = el('text', { x: cx, y: cy + 21, class: 'hub-cta' }, g);
-    l1.textContent = 'SPIN THIS';
-    l2.textContent = 'WHEEL';
+    l1.textContent = 'DIESES RAD';
+    l2.textContent = 'DREHEN';
     activate(g, () => onActivate(key));
     w.hub = { g, l1, l2 };
   }
 
   function buildCenter(svg, onActivate) {
     const { cx, cy, centerR } = G;
-    const g = el('g', { class: 'center', role: 'button', tabindex: 0, 'aria-label': 'Central control' }, svg);
+    const g = el('g', { class: 'center', role: 'button', tabindex: 0, 'aria-label': 'Zentrale Steuerung' }, svg);
     el('circle', { cx, cy, r: centerR + 15, class: 'bearing-outer' }, g);
     el('circle', { cx, cy, r: centerR + 7, class: 'bearing-inner' }, g);
     const face = el('circle', { cx, cy, r: centerR, class: 'center-face' }, g);
@@ -1041,13 +1041,15 @@ const View = (() => {
     wheels[key].g.classList.toggle('is-inactive', Boolean(inactive));
   }
 
-  function setHub(key, { enabled, locked }) {
+  const HUB_LABELS = { spin: ['DIESES RAD', 'DREHEN'], respin: ['NOCHMALS', 'DREHEN'], locked: ['GESPERRT', ''] };
+
+  /** mode: 'spin' (no value yet) · 'respin' (value can be drawn again) · 'locked' */
+  function setHub(key, { enabled, mode = 'spin' }) {
     const h = wheels[key].hub;
     h.g.setAttribute('aria-disabled', enabled ? 'false' : 'true');
     h.g.setAttribute('tabindex', enabled ? '0' : '-1');
-    h.g.classList.toggle('is-locked', Boolean(locked));
-    h.l1.textContent = locked ? 'LOCKED' : 'SPIN THIS';
-    h.l2.textContent = locked ? '' : 'WHEEL';
+    h.g.classList.toggle('is-locked', mode === 'locked');
+    [h.l1.textContent, h.l2.textContent] = HUB_LABELS[mode] || HUB_LABELS.spin;
   }
 
   function setCenter({ lines, sub, enabled, accent }) {
@@ -1060,7 +1062,7 @@ const View = (() => {
     });
     center.sub.textContent = sub || '';
     center.g.setAttribute('aria-disabled', enabled ? 'false' : 'true');
-    center.g.setAttribute('aria-label', lines.join(' ').trim() || 'Central control');
+    center.g.setAttribute('aria-label', lines.join(' ').trim() || 'Zentrale Steuerung');
     center.g.classList.toggle('is-accent', Boolean(accent));
   }
 
@@ -1300,7 +1302,7 @@ const App = (() => {
   }
 
   async function confirmBox(title, message, okLabel = 'OK', { danger = false, extra = null } = {}) {
-    const actions = [{ label: 'Cancel', value: 'cancel' }];
+    const actions = [{ label: 'Abbrechen', value: 'cancel' }];
     if (extra) actions.push({ ...extra, keepOpen: true });
     actions.push({ label: okLabel, value: 'ok', primary: !danger, danger });
     const body = [].concat(message).map((m) => (m instanceof Node ? m : h('p', {}, m)));
@@ -1377,11 +1379,11 @@ const App = (() => {
   function setupRefresh() {
     const { names, duplicates } = Logic.parseNames($('#names-input').value);
     const n = names.length;
-    $('#names-count').textContent = `${n} student${n === 1 ? '' : 's'} detected`;
+    $('#names-count').textContent = `${n} ${n === 1 ? 'Person' : 'Personen'} erkannt`;
     const dupBox = $('#dup-box');
     dupBox.hidden = duplicates.length === 0;
     $('#dup-text').textContent = duplicates.length
-      ? `Duplicate name${duplicates.length > 1 ? 's' : ''}: ${duplicates.join(', ')}. Remove them, or add an initial if two different people share a name.`
+      ? `Doppelte Namen: ${duplicates.join(', ')}. Bitte entfernen – oder eine Initiale ergänzen, falls zwei verschiedene Personen gleich heissen.`
       : '';
 
     const dupKeys = new Set(duplicates.map(Logic.nameKey));
@@ -1391,7 +1393,7 @@ const App = (() => {
       const key = Logic.nameKey(name);
       if (seen.has(key)) continue;
       seen.add(key);
-      items.push({ key, label: name, checked: !ui.setupAbsent.has(key), flag: dupKeys.has(key), tag: dupKeys.has(key) ? 'duplicate' : null });
+      items.push({ key, label: name, checked: !ui.setupAbsent.has(key), flag: dupKeys.has(key), tag: dupKeys.has(key) ? 'doppelt' : null });
     }
     const list = checklist(items, (key, checked) => {
       if (checked) ui.setupAbsent.delete(key);
@@ -1405,8 +1407,8 @@ const App = (() => {
     const topics = setupTopics();
     const topicDup = Logic.uniqueNames(topics).length !== topics.length;
     $('#topics-msg').textContent = topicDup
-      ? 'Topic names must be unique.'
-      : `${topics.length} topic${topics.length === 1 ? '' : 's'} – drawn in balanced cycles.`;
+      ? 'Themennamen müssen eindeutig sein.'
+      : `${topics.length} ${topics.length === 1 ? 'Thema' : 'Themen'} – ausgeglichen in Zyklen gezogen.`;
     $('#topics-msg').classList.toggle('is-error', topicDup || topics.length === 0);
 
     const present = items.filter((it) => !ui.setupAbsent.has(it.key)).length;
@@ -1417,7 +1419,7 @@ const App = (() => {
 
   function setupCounts(items) {
     const present = items.filter((it) => !ui.setupAbsent.has(it.key)).length;
-    $('#att-count').textContent = items.length ? `${present} of ${items.length} present` : 'Paste names first';
+    $('#att-count').textContent = items.length ? `${present} von ${items.length} anwesend` : 'Zuerst Namen einfügen';
     const { names, duplicates } = Logic.parseNames($('#names-input').value);
     const topics = setupTopics();
     $('#btn-start').disabled = !(names.length >= 2 && !duplicates.length && topics.length && present >= 2 && Logic.uniqueNames(topics).length === topics.length);
@@ -1496,9 +1498,17 @@ const App = (() => {
       if (key === 'questioner' && !cr.presenterId) return false;
       return Logic.optionsFor(state, key, d).length > 0;
     }
+    // Guided: the presenter stays locked once drawn; topic and questioner can be spun again
+    // (recorded as re-spin). COMPLETE ROUND in the centre stays available.
     if (key === 'presenter') return ph === 'ready' && !cr.presenterId;
-    if (key === 'topic') return ph === 'ready' && !cr.topicId && Logic.topicOptions(state, d).length > 0;
-    return ph === 'presenting' && Logic.questionerOptions(state, d).length > 0;
+    if (key === 'topic') {
+      const n = Logic.topicOptions(state, d).length;
+      if (cr.topicId) return ['ready', 'presenting', 'discussion'].includes(ph) && n > 1;
+      return ph === 'ready' && n > 0;
+    }
+    const n = Logic.questionerOptions(state, d).length;
+    if (cr.questionerId) return ph === 'discussion' && n > 1;
+    return ph === 'presenting' && n > 0;
   }
 
   function renderMachine(d, ph) {
@@ -1510,9 +1520,9 @@ const App = (() => {
       let inactive = ph === 'dayEnded';
       if (key === 'questioner') inactive = inactive || !cr.presenterId || (!free && ph === 'ready');
       View.setInactive(key, inactive);
-      const lockedGuided = !free && cr[Logic.FIELD[key]] && (key !== 'questioner' || ph === 'discussion');
-      const lockedFree = free && cr.locks[key] && cr[Logic.FIELD[key]];
-      View.setHub(key, { enabled: hubEnabled(key, d, ph), locked: Boolean(lockedGuided || lockedFree) });
+      const has = Boolean(cr[Logic.FIELD[key]]);
+      const locked = has && (free ? Boolean(cr.locks[key]) : key === 'presenter');
+      View.setHub(key, { enabled: hubEnabled(key, d, ph), mode: locked ? 'locked' : has ? 'respin' : 'spin' });
     }
     View.setCenter(centerModel(d, ph));
   }
@@ -1520,25 +1530,32 @@ const App = (() => {
   function centerModel(d, ph) {
     const cr = state.currentRound || Logic.emptyRound();
     const enabled = !busy();
+    const spinning = busy() ? 'DREHT …' : null;
     if (ph === 'dayEnded') {
       const more = state.currentDay < state.settings.numberOfDays;
-      return { lines: more ? ['START', `DAY ${state.currentDay + 1}`] : ['EXAM', 'COMPLETE'], sub: `DAY ${state.currentDay} ENDED`, enabled };
+      return {
+        lines: more ? [`TAG ${state.currentDay + 1}`, 'STARTEN'] : ['PRÜFUNG', 'BEENDET'],
+        sub: `TAG ${state.currentDay} BEENDET`,
+        enabled,
+      };
     }
     if (ph === 'allPresented' && !(state.settings.mode === 'free' && Logic.canComplete(state, d))) {
-      return { lines: ['END', `DAY ${state.currentDay}`], sub: 'ALL PRESENTED', enabled };
+      return { lines: [`TAG ${state.currentDay}`, 'BEENDEN'], sub: 'ALLE PRÄSENTIERT', enabled };
     }
     if (state.settings.mode === 'free') {
-      return { lines: ['SPIN', 'ALL'], sub: busy() ? 'SPINNING' : 'FREE MODE', enabled: enabled && anyFreeSpinnable(d) };
+      return { lines: ['ALLE', 'DREHEN'], sub: spinning || 'FREIER MODUS', enabled: enabled && anyFreeSpinnable(d) };
     }
     if (ph === 'ready') {
-      const lines = cr.presenterId ? ['SPIN', 'TOPIC'] : cr.topicId ? ['SPIN', 'PRESENTER'] : ['SPIN', 'PRESENTER', '& TOPIC'];
-      return { lines, sub: busy() ? 'SPINNING' : 'STEP 1 / 3', enabled };
+      const lines = cr.presenterId ? ['THEMA', 'DREHEN'] : cr.topicId ? ['PRÄSENTATION', 'DREHEN'] : ['PRÄSENTATION', '& THEMA', 'DREHEN'];
+      return { lines, sub: spinning || 'SCHRITT 1 / 3', enabled };
     }
     if (ph === 'presenting') {
-      if (!Logic.questionerOptions(state, d).length) return { lines: ['COMPLETE', 'ROUND'], sub: 'NO QUESTIONER', enabled, accent: true };
-      return { lines: ['SPIN', 'QUESTIONER'], sub: busy() ? 'SPINNING' : 'STEP 2 / 3', enabled };
+      if (!Logic.questionerOptions(state, d).length) {
+        return { lines: ['RUNDE', 'ABSCHLIESSEN'], sub: 'KEINE FRAGE MÖGLICH', enabled, accent: true };
+      }
+      return { lines: ['FRAGE', 'DREHEN'], sub: spinning || 'SCHRITT 2 / 3', enabled };
     }
-    return { lines: ['COMPLETE', 'ROUND'], sub: busy() ? 'SPINNING' : 'STEP 3 / 3', enabled, accent: true };
+    return { lines: ['RUNDE', 'ABSCHLIESSEN'], sub: spinning || 'SCHRITT 3 / 3', enabled, accent: true };
   }
 
   function anyFreeSpinnable(d) {
@@ -1549,20 +1566,20 @@ const App = (() => {
 
   function renderTopbar(d, ph) {
     const presented = d.presentedRound.size;
-    const parts = [`Day ${state.currentDay} of ${Math.max(state.settings.numberOfDays, state.currentDay)}`];
-    parts.push(ph === 'dayEnded' ? 'Day ended' : `Round ${state.history.length + 1}`);
-    parts.push(`${presented} / ${state.students.length} presented`);
-    parts.push(`${d.present.size} present`);
+    const parts = [`Tag ${state.currentDay} von ${Math.max(state.settings.numberOfDays, state.currentDay)}`];
+    parts.push(ph === 'dayEnded' ? 'Tag beendet' : `Runde ${state.history.length + 1}`);
+    parts.push(`${presented} / ${state.students.length} präsentiert`);
+    parts.push(`${d.present.size} anwesend`);
     $('#status-line').replaceChildren(
       ...parts.flatMap((p, i) => (i ? [h('span', { class: 'sep' }, '·'), h('span', {}, p)] : [h('span', {}, p)])),
-      ...(state.settings.mode === 'free' ? [h('span', { class: 'mode-tag' }, 'Free mode')] : []),
+      ...(state.settings.mode === 'free' ? [h('span', { class: 'mode-tag' }, 'Freier Modus')] : []),
     );
     const badge = $('#unsaved');
     badge.hidden = !ui.dirty;
-    badge.textContent = ui.unsavedRounds ? `Unsaved · ${ui.unsavedRounds} round${ui.unsavedRounds === 1 ? '' : 's'}` : 'Unsaved changes';
+    badge.textContent = ui.unsavedRounds ? `Nicht gespeichert · ${ui.unsavedRounds} ${ui.unsavedRounds === 1 ? 'Runde' : 'Runden'}` : 'Nicht gespeichert';
     const snd = $('#btn-sound');
     snd.setAttribute('aria-pressed', String(state.settings.sound));
-    snd.textContent = state.settings.sound ? 'Sound on' : 'Sound off';
+    snd.textContent = state.settings.sound ? 'Ton an' : 'Ton aus';
     $('#btn-save').disabled = busy();
     $('#btn-settings').disabled = busy();
   }
@@ -1582,9 +1599,9 @@ const App = (() => {
       if (spinning) text = '…';
       else if (!text) {
         placeholder = true;
-        if (key === 'questioner' && !free && (ph === 'ready' || ph === 'allPresented')) text = 'After the presentation';
-        else if (key === 'questioner' && ph === 'presenting' && !Logic.questionerOptions(state, d).length) text = 'No eligible questioner';
-        else if (key === 'questioner' && free && !cr.presenterId) text = 'Draw a presenter first';
+        if (key === 'questioner' && !free && (ph === 'ready' || ph === 'allPresented')) text = 'Nach der Präsentation';
+        else if (key === 'questioner' && ph === 'presenting' && !Logic.questionerOptions(state, d).length) text = 'Niemand kann fragen';
+        else if (key === 'questioner' && free && !cr.presenterId) text = 'Zuerst Präsentation drehen';
         else text = '—';
       }
       valueEl.textContent = text;
@@ -1603,7 +1620,7 @@ const App = (() => {
       lock.hidden = !free;
       const locked = Boolean(cr.locks[key] && cr[Logic.FIELD[key]]);
       lock.setAttribute('aria-pressed', String(locked));
-      lock.textContent = locked ? 'Locked' : 'Lock';
+      lock.textContent = locked ? 'Gesperrt' : 'Sperren';
       lock.disabled = busy() || !cr[Logic.FIELD[key]];
     }
 
@@ -1625,28 +1642,31 @@ const App = (() => {
     if (key === 'presenter') {
       const notYet = state.students.filter((s) => !d.presentedRound.has(s.id)).length;
       const eligible = Logic.presenterOptions(state, d).length;
-      return `${notYet} not yet presented · ${eligible} eligible today`;
+      return `${notYet} noch nicht präsentiert · ${eligible} heute verfügbar`;
     }
     if (key === 'topic') {
       const cands = Logic.topicCandidates(state, d);
-      if (state.topics.length === 1) return 'Single topic';
-      if (cands.length === 1) return 'Last open topic of this cycle';
-      return `${cands.length} of ${state.topics.length} topics open in this cycle`;
+      if (state.topics.length === 1) return 'Einziges Thema';
+      if (cands.length === 1) return 'Letztes offenes Thema dieses Zyklus';
+      return `${cands.length} von ${state.topics.length} Themen in diesem Zyklus offen`;
     }
     const n = Logic.questionerOptions(state, d).length;
-    return `${n} eligible${cr.presenterId ? ' · presenter excluded' : ''}`;
+    return `${n} verfügbar${cr.presenterId ? ' · präsentierende Person ausgeschlossen' : ''}`;
   }
 
   function hintText(d, ph, v) {
-    if (ph === 'dayEnded') return `Day ${state.currentDay} has ended. Save the session, then start the next day.`;
+    const allDone = 'Alle anwesenden Studierenden haben präsentiert. Den Tag beenden, wenn alles bereit ist.';
+    if (ph === 'dayEnded') return `Tag ${state.currentDay} ist beendet. Session speichern, dann den nächsten Tag starten.`;
     if (state.settings.mode === 'free') {
-      if (ph === 'allPresented' && !Logic.canComplete(state, d)) return 'All present students have presented. End the day when you are ready.';
-      return 'Free mode: spin wheels independently, lock results to keep them, then complete the round.';
+      if (ph === 'allPresented' && !Logic.canComplete(state, d)) return allDone;
+      return 'Freier Modus: Räder unabhängig drehen, Ergebnisse sperren und anschliessend die Runde abschliessen.';
     }
-    if (ph === 'allPresented') return 'All present students have presented. End the day when you are ready.';
-    if (ph === 'ready') return 'Spin to select the presenter and the topic.';
-    if (ph === 'presenting') return `${v.presenter} presents their implementation of “${v.topic}”. Everyone else: listen carefully and prepare a question.`;
-    return `${v.questioner || 'The questioner'} asks a question about the presentation. After the discussion, complete the round.`;
+    if (ph === 'allPresented') return allDone;
+    if (ph === 'ready') return 'Drehen, um die präsentierende Person und das Thema zu bestimmen.';
+    if (ph === 'presenting') {
+      return `${v.presenter} präsentiert die eigene Umsetzung zu «${v.topic}». Alle anderen: gut zuhören und eine Frage vorbereiten.`;
+    }
+    return `${v.questioner || 'Die fragende Person'} stellt eine Frage zur Präsentation. Nach dem Fachgespräch die Runde abschliessen.`;
   }
 
   /* ---------- spinning ---------- */
@@ -1655,7 +1675,7 @@ const App = (() => {
     const d = Logic.derive(state);
     const segs = View.setWheel(key, Logic.optionsFor(state, key, d));
     if (!segs.length) {
-      toast(`No eligible options on the ${WHEEL_DEF[key].title} wheel.`);
+      toast(`Keine Optionen auf dem Rad «${WHEEL_DEF[key].title}».`);
       return null;
     }
     const idx = Logic.pickIndex(segs, Logic.rng());
@@ -1693,7 +1713,7 @@ const App = (() => {
     // Safety net: the visual result must equal the drawn result.
     if (Logic.indexAtPointer(segs, ui.rot[key], pointer) !== idx) {
       render();
-      alertBox('Draw rejected', 'The wheel position did not match the drawn result. Nothing was recorded – please spin again.');
+      alertBox('Ziehung verworfen', 'Die Radposition stimmte nicht mit dem gezogenen Ergebnis überein. Es wurde nichts gespeichert – bitte nochmals drehen.');
       return null;
     }
     Logic.setDraw(state, key, seg.id);
@@ -1776,12 +1796,12 @@ const App = (() => {
     markDirty();
     render();
     const d = Logic.derive(state);
-    toast(`Round ${round.round} completed${Logic.phase(state, d) === 'allPresented' ? ' – all present students have presented.' : '.'}`);
+    toast(`Runde ${round.round} abgeschlossen${Logic.phase(state, d) === 'allPresented' ? ' – alle Anwesenden haben präsentiert.' : '.'}`);
   }
 
   async function discardRound() {
     if (busy() || !state.currentRound) return;
-    if (!(await confirmBox('Discard open round?', 'The current selections are discarded. Nothing is recorded.', 'Discard', { danger: true }))) return;
+    if (!(await confirmBox('Offene Runde verwerfen?', 'Die aktuelle Auswahl wird verworfen. Es wird nichts gespeichert.', 'Verwerfen', { danger: true }))) return;
     Logic.discardRound(state);
     ui.highlight = {};
     markDirty();
@@ -1801,9 +1821,9 @@ const App = (() => {
     const d = Logic.derive(state);
     const cr = state.currentRound;
     const current = key === 'topic' ? d.topicById.get(cr.topicId)?.name : d.studentById.get(cr[Logic.FIELD[key]])?.name;
-    const msgs = [`The current ${WHEEL_DEF[key].title.toLowerCase()} (${current}) is drawn again. The re-spin is recorded in the round history.`];
-    if (key === 'presenter' && cr.questionerId && state.settings.mode === 'guided') msgs.push('The questioner selection is cleared as well.');
-    if (!(await confirmBox(`Re-spin ${WHEEL_DEF[key].title.toLowerCase()}?`, msgs, 'Re-spin'))) return;
+    const msgs = [`«${WHEEL_DEF[key].title}» (aktuell: ${current}) wird neu gezogen. Die erneute Drehung wird in der Historie festgehalten.`];
+    if (key === 'presenter' && cr.questionerId && state.settings.mode === 'guided') msgs.push('Die Auswahl der fragenden Person wird ebenfalls zurückgesetzt.');
+    if (!(await confirmBox(`«${WHEEL_DEF[key].title}» nochmals drehen?`, msgs, 'Nochmals drehen'))) return;
     if (state.settings.mode === 'free') Logic.setLock(state, key, false);
     await spinWheel(key);
   }
@@ -1813,7 +1833,7 @@ const App = (() => {
     const id = cr?.[Logic.FIELD[key]];
     if (busy() || !id || key === 'topic') return;
     const name = Logic.derive(state).studentById.get(id)?.name;
-    if (!(await confirmBox(`Mark ${name} absent?`, `${name} is marked absent for today and excluded from both wheels. A new ${WHEEL_DEF[key].title.toLowerCase()} is drawn.`, 'Mark absent & re-spin'))) return;
+    if (!(await confirmBox(`${name} als abwesend markieren?`, `${name} wird für heute als abwesend markiert und von beiden Personen-Rädern ausgeschlossen. Anschliessend wird «${WHEEL_DEF[key].title}» neu gezogen.`, 'Abwesend & neu drehen'))) return;
     Logic.setAttendance(state, id, false);
     ui.highlight[key] = null;
     if (key === 'presenter') ui.highlight.questioner = null;
@@ -1827,18 +1847,18 @@ const App = (() => {
     const d = Logic.derive(state);
     const r = state.history[state.history.length - 1];
     const msgs = [
-      `Round ${r.round} (Day ${r.day}): ${d.studentById.get(r.presenterId)?.name} – ${d.topicById.get(r.topicId)?.name}${r.questionerId ? ` – question by ${d.studentById.get(r.questionerId)?.name}` : ''}.`,
-      'The round is removed and all statistics are recalculated.',
+      `Runde ${r.round} (Tag ${r.day}): ${d.studentById.get(r.presenterId)?.name} – ${d.topicById.get(r.topicId)?.name}${r.questionerId ? ` – Frage von ${d.studentById.get(r.questionerId)?.name}` : ''}.`,
+      'Die Runde wird entfernt und alle Statistiken werden neu berechnet.',
     ];
     const cr = state.currentRound;
-    if (cr && (cr.presenterId || cr.topicId || cr.questionerId)) msgs.push('The currently open round is discarded as well.');
-    if (!(await confirmBox('Undo last round?', msgs, 'Undo round', { danger: true }))) return;
+    if (cr && (cr.presenterId || cr.topicId || cr.questionerId)) msgs.push('Die aktuell offene Runde wird ebenfalls verworfen.');
+    if (!(await confirmBox('Letzte Runde rückgängig machen?', msgs, 'Rückgängig machen', { danger: true }))) return;
     Logic.undoLastRound(state);
     ui.highlight = {};
     ui.unsavedRounds = Math.max(0, ui.unsavedRounds - 1);
     markDirty();
     render();
-    toast(`Round ${r.round} undone.`);
+    toast(`Runde ${r.round} rückgängig gemacht.`);
   }
 
   /* ---------- days ---------- */
@@ -1848,28 +1868,28 @@ const App = (() => {
     return h(
       'dl',
       { class: 'summary' },
-      row('Rounds today', sum.rounds),
-      row('Presented today', sum.presentedToday.length, sum.presentedToday.join(', ')),
-      row('Presented overall', `${sum.presentedTotal} / ${sum.total}`),
-      row('Not yet presented', sum.notPresented.length, sum.notPresented.join(', ')),
-      row('Present today', `${sum.presentToday} / ${sum.total}`),
-      row('Questions asked today', sum.questionsToday),
-      row('No question yet (overall)', sum.noQuestionYet.length, sum.noQuestionYet.join(', ')),
+      row('Runden heute', sum.rounds),
+      row('Heute präsentiert', sum.presentedToday.length, sum.presentedToday.join(', ')),
+      row('Insgesamt präsentiert', `${sum.presentedTotal} / ${sum.total}`),
+      row('Noch nicht präsentiert', sum.notPresented.length, sum.notPresented.join(', ')),
+      row('Heute anwesend', `${sum.presentToday} / ${sum.total}`),
+      row('Heute gestellte Fragen', sum.questionsToday),
+      row('Noch keine Frage (insgesamt)', sum.noQuestionYet.length, sum.noQuestionYet.join(', ')),
     );
   }
 
   async function openEndDay() {
     if (busy()) return;
     if (state.currentRound?.presenterId) {
-      toast('Complete or discard the open round first.');
+      toast('Bitte zuerst die offene Runde abschliessen oder verwerfen.');
       return;
     }
     const res = await openDialog({
-      title: `End day ${state.currentDay}?`,
-      body: [summaryNode(Logic.daySummary(state)), h('p', { class: 'muted' }, 'After ending the day, save the session to continue on the next day.')],
+      title: `Tag ${state.currentDay} beenden?`,
+      body: [summaryNode(Logic.daySummary(state)), h('p', { class: 'muted' }, 'Nach dem Beenden die Session speichern, um am nächsten Tag weiterzumachen.')],
       actions: [
-        { label: 'Cancel', value: 'cancel' },
-        { label: `End day ${state.currentDay}`, value: 'end', primary: true },
+        { label: 'Abbrechen', value: 'cancel' },
+        { label: `Tag ${state.currentDay} beenden`, value: 'end', primary: true },
       ],
       wide: true,
     });
@@ -1884,29 +1904,29 @@ const App = (() => {
   async function openDayEnded() {
     const more = state.currentDay < state.settings.numberOfDays;
     const saveBtn = {
-      label: 'Save session',
+      label: 'Session speichern',
       value: 'save',
       keepOpen: true,
       onClick: (btn) => {
         saveSession();
-        btn.textContent = 'Saved ✓';
+        btn.textContent = 'Gespeichert ✓';
         warn.hidden = true;
       },
     };
-    const warn = h('p', { class: 'notice warn' }, 'This session has unsaved changes. Save it now – nothing is stored automatically.');
+    const warn = h('p', { class: 'notice warn' }, 'Diese Session hat ungespeicherte Änderungen. Jetzt speichern – es wird nichts automatisch gesichert.');
     warn.hidden = !ui.dirty;
     const res = await openDialog({
-      title: `Day ${state.currentDay} ended`,
+      title: `Tag ${state.currentDay} beendet`,
       body: [
         summaryNode(Logic.daySummary(state)),
         warn,
-        more ? null : h('p', { class: 'muted' }, 'All planned presentation days are completed. You can still add another day if needed.'),
+        more ? null : h('p', { class: 'muted' }, 'Alle geplanten Präsentationstage sind abgeschlossen. Bei Bedarf kann ein weiterer Tag hinzugefügt werden.'),
       ],
       actions: [
         saveBtn,
-        { label: 'Export CSV', value: 'csv', keepOpen: true, onClick: () => exportCsv() },
-        { label: `Resume day ${state.currentDay}`, value: 'resume' },
-        { label: more ? `Start day ${state.currentDay + 1}` : `Add day ${state.currentDay + 1}`, value: 'next', primary: true },
+        { label: 'CSV exportieren', value: 'csv', keepOpen: true, onClick: () => exportCsv() },
+        { label: `Tag ${state.currentDay} fortsetzen`, value: 'resume' },
+        { label: more ? `Tag ${state.currentDay + 1} starten` : `Tag ${state.currentDay + 1} hinzufügen`, value: 'next', primary: true },
       ],
       wide: true,
     });
@@ -1925,13 +1945,13 @@ const App = (() => {
     const present = new Set(state.students.map((s) => s.id));
     const count = h('p', { class: 'stat' });
     const updateCount = () => {
-      count.textContent = `${present.size} of ${state.students.length} present`;
+      count.textContent = `${present.size} von ${state.students.length} anwesend`;
     };
     const items = state.students.map((s) => ({
       key: s.id,
       label: s.name,
       checked: true,
-      tag: d.presentedRound.has(s.id) ? null : 'not presented yet',
+      tag: d.presentedRound.has(s.id) ? null : 'noch nicht präsentiert',
       flag: !d.presentedRound.has(s.id),
     }));
     let list = checklist(items, (id, on) => {
@@ -1947,9 +1967,9 @@ const App = (() => {
     };
     updateCount();
     const res = await openDialog({
-      title: `Attendance · Day ${day}`,
+      title: `Anwesenheit · Tag ${day}`,
       body: [
-        h('p', {}, 'Confirm who is present today. Absent students are excluded from the presenter and the questioner wheel. Presentation status and question counts carry over.'),
+        h('p', {}, 'Bitte bestätigen, wer heute anwesend ist. Abwesende werden von den Rädern «Präsentation» und «Frage» ausgeschlossen. Präsentationsstatus und Fragenanzahl werden übernommen.'),
         h(
           'div',
           { class: 'row between' },
@@ -1957,21 +1977,21 @@ const App = (() => {
           h(
             'span',
             { class: 'row gap' },
-            h('button', { type: 'button', class: 'link', onclick: () => setAll(true) }, 'Select all'),
-            h('button', { type: 'button', class: 'link', onclick: () => setAll(false) }, 'Deselect all'),
+            h('button', { type: 'button', class: 'link', onclick: () => setAll(true) }, 'Alle auswählen'),
+            h('button', { type: 'button', class: 'link', onclick: () => setAll(false) }, 'Alle abwählen'),
           ),
         ),
         list,
       ],
       actions: [
-        { label: 'Cancel', value: 'cancel' },
+        { label: 'Abbrechen', value: 'cancel' },
         {
-          label: `Start day ${day}`,
+          label: `Tag ${day} starten`,
           value: 'ok',
           primary: true,
           onClick: () => {
             if (present.size < 2) {
-              toast('At least two students must be present.');
+              toast('Mindestens zwei Studierende müssen anwesend sein.');
               return false;
             }
             return true;
@@ -1985,7 +2005,7 @@ const App = (() => {
     ui.highlight = {};
     markDirty();
     render();
-    toast(`Day ${day} started.`);
+    toast(`Tag ${day} gestartet.`);
   }
 
   /* ---------- settings ---------- */
@@ -2006,39 +2026,39 @@ const App = (() => {
       h(
         'fieldset',
         { class: 'field' },
-        h('legend', {}, 'Mode'),
-        h('label', { class: 'radio' }, modeGuided, ' Guided – the central button leads through the three phases'),
-        h('label', { class: 'radio' }, modeFree, ' Free – spin wheels independently, lock and re-spin results'),
+        h('legend', {}, 'Modus'),
+        h('label', { class: 'radio' }, modeGuided, ' Geführt – der zentrale Button führt durch die drei Phasen'),
+        h('label', { class: 'radio' }, modeFree, ' Frei – Räder unabhängig drehen, Ergebnisse sperren und neu ziehen'),
       ),
       h(
         'div',
         { class: 'field-row' },
-        field('Question weight factor', qwf, '1.0 – 4.0 · default 2.0'),
-        field('Presentation bonus', bonus, '1.0 – 3.0 · default 1.5'),
+        field('Gewichtungsfaktor Fragen', qwf, '1.0 – 4.0 · Standard 2.0'),
+        field('Präsentationsbonus', bonus, '1.0 – 3.0 · Standard 1.5'),
       ),
-      h('p', { class: 'formula' }, 'Questioner weight = 1 ÷ factor', h('sup', {}, 'questions asked'), ' × bonus (if already presented)'),
-      h('div', { class: 'field-row' }, field('Presentation days', days), h('label', { class: 'field check' }, sound, h('span', {}, 'Mechanical click sounds'))),
-      h('div', { class: 'field' }, h('span', {}, 'Topics (fixed after start)'), h('p', { class: 'muted' }, state.topics.map((t) => t.name).join(' · '))),
-      h('p', { class: 'muted' }, 'Changes apply from the next draw. Change the weights before the exam starts if possible.'),
+      h('p', { class: 'formula' }, 'Gewicht Frage = 1 ÷ Faktor', h('sup', {}, 'gestellte Fragen'), ' × Bonus (falls bereits präsentiert)'),
+      h('div', { class: 'field-row' }, field('Präsentationstage', days), h('label', { class: 'field check' }, sound, h('span', {}, 'Mechanische Klickgeräusche'))),
+      h('div', { class: 'field' }, h('span', {}, 'Themen (nach dem Start fix)'), h('p', { class: 'muted' }, state.topics.map((t) => t.name).join(' · '))),
+      h('p', { class: 'muted' }, 'Änderungen gelten ab der nächsten Ziehung. Gewichte nach Möglichkeit vor Prüfungsbeginn festlegen.'),
       err,
     );
     const res = await openDialog({
-      title: 'Settings',
+      title: 'Einstellungen',
       body,
       actions: [
-        { label: 'Cancel', value: 'cancel' },
+        { label: 'Abbrechen', value: 'cancel' },
         {
-          label: 'Apply',
+          label: 'Übernehmen',
           value: 'ok',
           primary: true,
           onClick: () => {
             const q = Number(qwf.value);
             const b = Number(bonus.value);
             const n = Number(days.value);
-            if (!(q >= 1 && q <= 4)) return (err.textContent = 'Question weight factor must be between 1.0 and 4.0.'), false;
-            if (!(b >= 1 && b <= 3)) return (err.textContent = 'Presentation bonus must be between 1.0 and 3.0.'), false;
+            if (!(q >= 1 && q <= 4)) return (err.textContent = 'Der Gewichtungsfaktor muss zwischen 1.0 und 4.0 liegen.'), false;
+            if (!(b >= 1 && b <= 3)) return (err.textContent = 'Der Präsentationsbonus muss zwischen 1.0 und 3.0 liegen.'), false;
             if (!(Number.isInteger(n) && n >= state.currentDay && n <= CONFIG.limits.numberOfDays[1])) {
-              return (err.textContent = `Presentation days must be between ${state.currentDay} and ${CONFIG.limits.numberOfDays[1]}.`), false;
+              return (err.textContent = `Die Anzahl Präsentationstage muss zwischen ${state.currentDay} und ${CONFIG.limits.numberOfDays[1]} liegen.`), false;
             }
             return true;
           },
@@ -2070,7 +2090,7 @@ const App = (() => {
   }
 
   function toggleFullscreen() {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen is not available.'));
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Vollbild ist nicht verfügbar.'));
     else document.exitFullscreen?.();
   }
 
@@ -2092,40 +2112,40 @@ const App = (() => {
 
   function saveSession() {
     if (!state) return;
-    if (busy()) return toast('Wait until the wheels have stopped.');
+    if (busy()) return toast('Bitte warten, bis die Räder stillstehen.');
     const json = JSON.stringify(Logic.buildExport(state), null, 2);
-    download(`aiops-exam_${stamp()}_day${state.currentDay}_r${state.history.length}.json`, json, 'application/json');
+    download(`aiops-pruefung_${stamp()}_tag${state.currentDay}_r${state.history.length}.json`, json, 'application/json');
     ui.dirty = false;
     ui.unsavedRounds = 0;
     render();
-    toast('Session saved as JSON file.');
+    toast('Session als JSON-Datei gespeichert.');
   }
 
   function exportCsv() {
     if (!state) return;
-    download(`aiops-exam-statistics_${stamp()}.csv`, Logic.buildCsv(state), 'text/csv;charset=utf-8');
-    toast('Statistics exported as CSV.');
+    download(`aiops-pruefung-statistik_${stamp()}.csv`, Logic.buildCsv(state), 'text/csv;charset=utf-8');
+    toast('Statistik als CSV exportiert.');
   }
 
   async function requestLoad() {
     if (busy()) return;
-    if (state && ui.dirty && !(await confirmBox('Load another session?', 'The current exam has unsaved changes. They are lost if you load another session.', 'Continue', { danger: true }))) return;
+    if (state && ui.dirty && !(await confirmBox('Andere Session laden?', 'Die aktuelle Prüfung hat ungespeicherte Änderungen. Sie gehen verloren, wenn eine andere Session geladen wird.', 'Fortfahren', { danger: true }))) return;
     $('#file-input').click();
   }
 
   async function loadFile(file) {
     if (!file) return;
-    if (file.size > CONFIG.maxFileBytes) return alertBox('Cannot load session', 'The file is too large to be a session file.');
+    if (file.size > CONFIG.maxFileBytes) return alertBox('Session kann nicht geladen werden', 'Die Datei ist zu gross für eine Session-Datei.');
     let raw;
     try {
       raw = JSON.parse(await file.text());
     } catch {
-      return alertBox('Cannot load session', 'The file is not valid JSON.');
+      return alertBox('Session kann nicht geladen werden', 'Die Datei ist kein gültiges JSON.');
     }
     const res = Logic.validateSession(raw);
     if (!res.ok) {
-      return alertBox('Cannot load session', [
-        'The file was rejected. The current state is unchanged.',
+      return alertBox('Session kann nicht geladen werden', [
+        'Die Datei wurde abgelehnt. Der aktuelle Stand bleibt unverändert.',
         h('ul', { class: 'errors' }, res.errors.slice(0, 8).map((e) => h('li', {}, e))),
       ]);
     }
@@ -2133,17 +2153,17 @@ const App = (() => {
     resetUi();
     ui.dirty = false;
     showExam();
-    toast(`Session loaded – Day ${state.currentDay}, ${state.history.length} completed round${state.history.length === 1 ? '' : 's'}.`);
+    toast(`Session geladen – Tag ${state.currentDay}, ${state.history.length} abgeschlossene ${state.history.length === 1 ? 'Runde' : 'Runden'}.`);
     if (state.dayStatus === 'ended') openDayEnded();
   }
 
   async function resetExam() {
     if (busy()) return;
     const ok = await confirmBox(
-      'Reset exam?',
-      ['All rounds, attendance and statistics are deleted. This cannot be undone.', ui.dirty ? 'There are unsaved changes – save the session first if you still need it.' : null].filter(Boolean),
-      'Reset exam',
-      { danger: true, extra: { label: 'Save session first', onClick: () => saveSession() } },
+      'Prüfung zurücksetzen?',
+      ['Alle Runden, Anwesenheiten und Statistiken werden gelöscht. Dies kann nicht rückgängig gemacht werden.', ui.dirty ? 'Es gibt ungespeicherte Änderungen – Session zuerst speichern, falls sie noch benötigt wird.' : null].filter(Boolean),
+      'Prüfung zurücksetzen',
+      { danger: true, extra: { label: 'Zuerst Session speichern', onClick: () => saveSession() } },
     );
     if (!ok) return;
     const prev = state;
@@ -2187,10 +2207,10 @@ const App = (() => {
     const stats = h(
       'div',
       { class: 'kpis' },
-      kpi('Presented', `${presented} / ${state.students.length}`),
-      kpi('Remaining', `${state.students.length - presented}`, `${remainingPresent} present today`),
-      kpi('Present today', `${d.present.size} / ${state.students.length}`),
-      kpi('No question yet', `${noQ.length}`),
+      kpi('Präsentiert', `${presented} / ${state.students.length}`),
+      kpi('Verbleibend', `${state.students.length - presented}`, `${remainingPresent} heute anwesend`),
+      kpi('Heute anwesend', `${d.present.size} / ${state.students.length}`),
+      kpi('Noch keine Frage', `${noQ.length}`),
     );
     const filter = h(
       'label',
@@ -2203,7 +2223,7 @@ const App = (() => {
           render();
         },
       }),
-      ' Only students without a question',
+      ' Nur Studierende ohne Frage',
     );
     const rows = state.students
       .filter((s) => !ui.onlyNoQuestion || d.q.get(s.id).total === 0)
@@ -2211,8 +2231,8 @@ const App = (() => {
         const r = d.presentedRound.get(s.id);
         const q = d.q.get(s.id);
         let pres = '—';
-        if (r) pres = `Day ${r.day} · ${d.topicById.get(r.topicId)?.name}`;
-        else if (cr.presenterId === s.id) pres = 'presenting now';
+        if (r) pres = `Tag ${r.day} · ${d.topicById.get(r.topicId)?.name}`;
+        else if (cr.presenterId === s.id) pres = 'präsentiert gerade';
         const p = probs.get(s.id);
         return h(
           'tr',
@@ -2225,7 +2245,7 @@ const App = (() => {
               type: 'checkbox',
               checked: d.present.has(s.id),
               disabled: !editable,
-              'aria-label': `${s.name} present today`,
+              'aria-label': `${s.name} heute anwesend`,
               onchange: (e) => changeAttendance(s.id, e.target.checked),
             }),
           ),
@@ -2245,11 +2265,11 @@ const App = (() => {
           'tr',
           {},
           h('th', {}, 'Name'),
-          h('th', { class: 'c' }, 'Present'),
-          h('th', {}, 'Presentation'),
-          days.map((n) => h('th', { class: 'n' }, `Q D${n}`)),
-          h('th', { class: 'n' }, 'Q Σ'),
-          h('th', { class: 'n', title: 'Probability on the next questioner spin' }, 'P(Q)'),
+          h('th', { class: 'c' }, 'Anwesend'),
+          h('th', {}, 'Präsentation'),
+          days.map((n) => h('th', { class: 'n' }, `F T${n}`)),
+          h('th', { class: 'n' }, 'F Σ'),
+          h('th', { class: 'n', title: 'Wahrscheinlichkeit beim nächsten Drehen des Rads «Frage»' }, 'P(F)'),
         ),
       ),
       h('tbody', {}, rows),
@@ -2258,10 +2278,10 @@ const App = (() => {
       'p',
       { class: 'muted small' },
       cr.presenterId
-        ? `P(Q): probability on the next questioner spin (presenter ${d.studentById.get(cr.presenterId)?.name} excluded).`
-        : 'P(Q): probability if the questioner were drawn now (no presenter excluded yet).',
+        ? `P(F): Wahrscheinlichkeit beim nächsten Drehen des Rads «Frage» (${d.studentById.get(cr.presenterId)?.name} präsentiert und ist ausgeschlossen).`
+        : 'P(F): Wahrscheinlichkeit, wenn jetzt gezogen würde (noch niemand ausgeschlossen).',
     );
-    return h('div', {}, stats, h('div', { class: 'row between' }, h('h3', {}, 'Students'), filter), table, note);
+    return h('div', {}, stats, h('div', { class: 'row between' }, h('h3', {}, 'Studierende'), filter), table, note);
   }
 
   function kpi(label, value, sub) {
@@ -2275,7 +2295,7 @@ const App = (() => {
     if (cleared.includes('presenter')) ui.highlight.questioner = null;
     markDirty();
     render();
-    if (cleared.length) toast(`Open round updated: ${cleared.join(' and ')} cleared – please spin again.`);
+    if (cleared.length) toast(`Offene Runde aktualisiert: ${cleared.map((k) => `«${WHEEL_DEF[k].title}»`).join(' und ')} zurückgesetzt – bitte nochmals drehen.`);
   }
 
   function overviewTopics(d) {
@@ -2284,7 +2304,7 @@ const App = (() => {
     return h(
       'div',
       {},
-      h('h3', {}, 'Topic distribution'),
+      h('h3', {}, 'Themenverteilung'),
       h(
         'ul',
         { class: 'bars' },
@@ -2295,7 +2315,7 @@ const App = (() => {
           return h(
             'li',
             {},
-            h('span', { class: 'bar-label' }, t.name, cands.has(t.id) ? h('span', { class: 'tag' }, 'open') : null),
+            h('span', { class: 'bar-label' }, t.name, cands.has(t.id) ? h('span', { class: 'tag' }, 'offen') : null),
             h('span', { class: 'bar-track' }, fill),
             h('span', { class: 'bar-n' }, String(n)),
           );
@@ -2304,7 +2324,7 @@ const App = (() => {
       h(
         'p',
         { class: 'muted small' },
-        'Topics are drawn in cycles: every topic once before any topic repeats. At the start of a new cycle the previous topic is skipped, so a topic never appears twice in a row.',
+        'Themen werden in Zyklen gezogen: Jedes Thema kommt einmal dran, bevor sich eines wiederholt. Zu Beginn eines neuen Zyklus wird das zuletzt gezogene Thema übersprungen – so folgt nie dasselbe Thema zweimal hintereinander.',
       ),
     );
   }
@@ -2312,7 +2332,7 @@ const App = (() => {
   function overviewHistory(d) {
     const name = (id) => d.studentById.get(id)?.name ?? '—';
     const items = [...state.history].reverse().map((r) => {
-      const respins = Object.entries(r.respins).filter(([, v]) => v > 0).map(([k, v]) => `${k} ×${v}`);
+      const respins = Object.entries(r.respins).filter(([, v]) => v > 0).map(([k, v]) => `${WHEEL_DEF[k].title} ×${v}`);
       return h(
         'li',
         {},
@@ -2324,9 +2344,9 @@ const App = (() => {
           h(
             'div',
             { class: 'hist-sub' },
-            `Day ${r.day} · Question: ${r.questionerId ? name(r.questionerId) : '—'}`,
-            r.mode === 'free' ? ' · free mode' : '',
-            respins.length ? ` · re-spun: ${respins.join(', ')}` : '',
+            `Tag ${r.day} · Frage: ${r.questionerId ? name(r.questionerId) : '—'}`,
+            r.mode === 'free' ? ' · freier Modus' : '',
+            respins.length ? ` · nochmals gedreht: ${respins.join(', ')}` : '',
           ),
         ),
       );
@@ -2337,10 +2357,10 @@ const App = (() => {
       h(
         'div',
         { class: 'row between' },
-        h('h3', {}, `Completed rounds (${state.history.length})`),
-        h('button', { type: 'button', class: 'btn small', disabled: busy() || !state.history.length, onclick: undoLast }, 'Undo last round'),
+        h('h3', {}, `Abgeschlossene Runden (${state.history.length})`),
+        h('button', { type: 'button', class: 'btn small', disabled: busy() || !state.history.length, onclick: undoLast }, 'Letzte Runde rückgängig'),
       ),
-      items.length ? h('ol', { class: 'history' }, items) : h('p', { class: 'muted' }, 'No completed rounds yet.'),
+      items.length ? h('ol', { class: 'history' }, items) : h('p', { class: 'muted' }, 'Noch keine abgeschlossenen Runden.'),
     );
   }
 
@@ -2352,35 +2372,35 @@ const App = (() => {
     return h(
       'div',
       { class: 'controls' },
-      h('h3', {}, 'Current round'),
+      h('h3', {}, 'Aktuelle Runde'),
       h(
         'div',
         { class: 'btn-grid' },
-        btn('Re-spin presenter', () => respin('presenter'), ended || !cr.presenterId),
-        btn('Re-spin topic', () => respin('topic'), ended || !cr.topicId),
-        btn('Re-spin questioner', () => respin('questioner'), ended || !cr.questionerId),
-        btn('Presenter absent → re-spin', () => markAbsentRespin('presenter'), ended || !cr.presenterId),
-        btn('Questioner absent → re-spin', () => markAbsentRespin('questioner'), ended || !cr.questionerId),
-        btn('Discard open round', discardRound, ended || !(cr.presenterId || cr.topicId || cr.questionerId)),
+        btn('Präsentation neu drehen', () => respin('presenter'), ended || !cr.presenterId),
+        btn('Thema neu drehen', () => respin('topic'), ended || !cr.topicId),
+        btn('Frage neu drehen', () => respin('questioner'), ended || !cr.questionerId),
+        btn('Präsentierende Person abwesend → neu drehen', () => markAbsentRespin('presenter'), ended || !cr.presenterId),
+        btn('Fragende Person abwesend → neu drehen', () => markAbsentRespin('questioner'), ended || !cr.questionerId),
+        btn('Offene Runde verwerfen', discardRound, ended || !(cr.presenterId || cr.topicId || cr.questionerId)),
       ),
-      h('h3', {}, 'Day'),
+      h('h3', {}, 'Tag'),
       h(
         'div',
         { class: 'btn-grid' },
-        ended ? btn('Day summary / next day', openDayEnded, false) : btn(`End day ${state.currentDay}`, openEndDay, Boolean(cr.presenterId)),
-        btn('Undo last round', undoLast, !state.history.length),
+        ended ? btn('Tageszusammenfassung / nächster Tag', openDayEnded, false) : btn(`Tag ${state.currentDay} beenden`, openEndDay, Boolean(cr.presenterId)),
+        btn('Letzte Runde rückgängig', undoLast, !state.history.length),
       ),
-      h('h3', {}, 'Files'),
+      h('h3', {}, 'Dateien'),
       h(
         'div',
         { class: 'btn-grid' },
-        btn('Save session (JSON)', saveSession, false, 'primary'),
-        btn('Load session (JSON)', requestLoad, false),
-        btn('Export statistics (CSV)', exportCsv, false),
+        btn('Session speichern (JSON)', saveSession, false, 'primary'),
+        btn('Session laden (JSON)', requestLoad, false),
+        btn('Statistik exportieren (CSV)', exportCsv, false),
       ),
-      h('h3', {}, 'Exam'),
-      h('div', { class: 'btn-grid' }, btn('Reset exam …', resetExam, false, 'danger')),
-      h('p', { class: 'muted small' }, 'Shortcuts: Space – central button · O – overview · F – fullscreen · M – sound · Ctrl/Cmd + S – save session'),
+      h('h3', {}, 'Prüfung'),
+      h('div', { class: 'btn-grid' }, btn('Prüfung zurücksetzen …', resetExam, false, 'danger')),
+      h('p', { class: 'muted small' }, 'Tastenkürzel: Leertaste – zentraler Button · O – Übersicht · F – Vollbild · M – Ton · Ctrl/Cmd + S – Session speichern'),
     );
   }
 
@@ -2413,7 +2433,7 @@ const App = (() => {
     });
 
     document.addEventListener('fullscreenchange', () => {
-      $('#btn-fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      $('#btn-fullscreen').textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild';
     });
 
     document.addEventListener('pointerdown', () => state && state.settings.sound && Sound.unlock(), { once: true });

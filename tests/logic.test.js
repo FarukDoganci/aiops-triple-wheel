@@ -57,8 +57,8 @@ test('parseNames cleans whitespace, ignores blank lines and finds duplicates', (
 });
 
 test('createExam rejects duplicates and too few students', () => {
-  assert.throws(() => exam({ names: ['A B', 'a  b', 'C D'] }), /duplicate/i);
-  assert.throws(() => exam({ names: ['Only One'] }), /At least/);
+  assert.throws(() => exam({ names: ['A B', 'a  b', 'C D'] }), /doppelt/i);
+  assert.throws(() => exam({ names: ['Only One'] }), /mindestens/);
   const s = exam({ presentFlags: NAMES.map((_, i) => i !== 3) });
   assert.equal(s.students.length, 30);
   assert.equal(s.attendance[1].length, 29);
@@ -304,7 +304,7 @@ test('multi-day: attendance per day, cumulative statistics', () => {
   const s = exam();
   const rand = seeded(15);
   for (let i = 0; i < 14; i++) playRound(s, rand);
-  assert.throws(() => Logic.startNextDay(s, []), /End the current day/);
+  assert.throws(() => Logic.startNextDay(s, []), /aktuellen Tag/);
   draw(s, 'topic', rand); // topic only – end day allowed, round discarded
   Logic.endDay(s);
   assert.equal(Logic.phase(s), 'dayEnded');
@@ -327,7 +327,7 @@ test('multi-day: attendance per day, cumulative statistics', () => {
 test('ending a day with an open presenter is refused', () => {
   const s = exam();
   Logic.setDraw(s, 'presenter', 's01');
-  assert.throws(() => Logic.endDay(s), /open round/);
+  assert.throws(() => Logic.endDay(s), /offene Runde/);
 });
 
 test('export → import round trip restores an identical state', () => {
@@ -360,27 +360,27 @@ test('import rejects corrupt or inconsistent files', () => {
   };
   assert.equal(Logic.validateSession(null).ok, false);
   assert.equal(Logic.validateSession([]).ok, false);
-  reject((x) => (x.schemaVersion = 99), /schema/);
+  reject((x) => (x.schemaVersion = 99), /Schema/);
   reject((x) => (x.settings.questionWeightFactor = 0), /questionWeightFactor/);
-  reject((x) => (x.students[1].id = x.students[0].id), /duplicate id/);
-  reject((x) => (x.history[1].presenterId = x.history[0].presenterId), /presented twice/);
-  reject((x) => (x.history[0].questionerId = x.history[0].presenterId), /questioner/);
-  reject((x) => (x.history[2].round = 7), /round number/);
-  reject((x) => (x.history[0].topicId = 'nope'), /unknown topic/);
-  reject((x) => x.attendance[1].push('ghost'), /unknown student/);
-  reject((x) => (x.currentRound = { presenterId: x.history[0].presenterId }), /presenter/);
-  reject((x) => (x.currentRound = { presenterId: null, questionerId: 's01' }), /questioner/);
+  reject((x) => (x.students[1].id = x.students[0].id), /doppelte ID/);
+  reject((x) => (x.history[1].presenterId = x.history[0].presenterId), /doppelt präsentiert/);
+  reject((x) => (x.history[0].questionerId = x.history[0].presenterId), /fragende/);
+  reject((x) => (x.history[2].round = 7), /Rundennummer/);
+  reject((x) => (x.history[0].topicId = 'nope'), /unbekanntes Thema/);
+  reject((x) => x.attendance[1].push('ghost'), /unbekannte Person/);
+  reject((x) => (x.currentRound = { presenterId: x.history[0].presenterId }), /präsentierende/);
+  reject((x) => (x.currentRound = { presenterId: null, questionerId: 's01' }), /fragende/);
   reject((x) => (x.currentDay = 3), /currentDay/);
 });
 
-test('CSV export is Excel-friendly and escapes dangerous cells', () => {
+test('CSV export (German headers) is Excel-friendly and escapes dangerous cells', () => {
   const s = exam({ names: ['=HYPERLINK("x")', 'Anna "Annie" Keller', 'Luca; Meier', 'Zoë Brunner'] });
   playRound(s, seeded(18));
   const csv = Logic.buildCsv(s);
   assert.ok(csv.startsWith('﻿'));
   const lines = csv.slice(1).trim().split('\r\n');
   assert.equal(lines.length, 5);
-  assert.ok(lines[0].startsWith('Name;Present Day 1;Present Day 2;Presented;Presentation Day'));
+  assert.ok(lines[0].startsWith('Name;Anwesend Tag 1;Anwesend Tag 2;Präsentiert;Präsentationstag'));
   assert.ok(lines[1].startsWith(`"'=HYPERLINK(""x"")"`));
   assert.ok(lines[2].startsWith('"Anna ""Annie"" Keller"'));
   assert.ok(lines[3].startsWith('"Luca; Meier"'));

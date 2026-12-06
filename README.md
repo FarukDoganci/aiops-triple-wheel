@@ -1,162 +1,167 @@
-# AI Ops – Triple Wheel Examination
+# AI Ops – Triple Wheel Prüfung
 
-A minimal, browser-based tool for the oral final examination in the **AI Ops** module.
-Three connected wheels decide
+Ein schlankes, browserbasiertes Werkzeug für die mündliche Abschlussprüfung im Modul **AI Ops**.
+Drei verbundene Räder bestimmen
 
-1. **Presenter** – who presents,
-2. **Topic** – which topic area is presented,
-3. **Questioner** – who asks the follow-up technical question.
+1. **Präsentation** – wer präsentiert,
+2. **Thema** – welcher Themenbereich präsentiert wird,
+3. **Frage** – wer anschliessend eine fachliche Frage stellt.
 
-Everyone has to stay attentive on both presentation days: every present student can be drawn as
-questioner until the very last presentation, including students who have already presented.
+Alle bleiben an beiden Präsentationstagen aufmerksam: Jede anwesende Person kann bis zur letzten
+Präsentation für die Frage gezogen werden, auch nach der eigenen Präsentation.
 
-- Plain HTML, CSS and vanilla JavaScript – **no framework, no build step, no dependencies**
-- **No backend, no database, no cookies, no LocalStorage** – the exam state lives in memory only
-- Manual **JSON export/import** to continue on the next day, **CSV export** for Excel
-- Optimised for beamer / 16:9 screens
+- HTML, CSS und Vanilla JavaScript – **kein Framework, kein Build-Prozess, keine Abhängigkeiten**
+- **Kein Backend, keine Datenbank, keine Cookies, kein LocalStorage** – der Prüfungszustand liegt nur im Arbeitsspeicher
+- Manueller **JSON-Export/-Import** zur Fortsetzung am nächsten Tag, **CSV-Export** für Excel
+- Optimiert für Beamer bzw. 16:9-Bildschirme, deutsche Benutzeroberfläche
 
 ```
-index.html   markup (setup screen, exam screen, dialog)
-style.css    design (Swiss graphic design, subtle mechanics)
-app.js       logic, SVG wheels, animation, sessions
-render.yaml  optional Render Blueprint incl. strict security headers
-tests/       unit tests for the selection logic (node --test, no dependencies)
+index.html   Markup (Setup, Prüfungsansicht, Dialog)
+style.css    Gestaltung (Swiss Graphic Design, dezente Mechanik)
+app.js       Logik, SVG-Räder, Animation, Sessions
+render.yaml  optionales Render-Blueprint inkl. strikter Security Headers
+tests/       Unit-Tests der Auswahllogik (node --test, ohne Abhängigkeiten)
 ```
 
 ---
 
-## Running it locally
+## Lokal verwenden
 
-No installation is needed. Open `index.html` in a current browser (Chrome, Edge, Firefox or Safari).
-Double-clicking the file works because the app loads no modules and makes no network requests.
+Keine Installation nötig: `index.html` in einem aktuellen Browser öffnen (Chrome, Edge, Firefox, Safari).
+Ein Doppelklick auf die Datei genügt, da die App keine Module lädt und keine Netzwerkanfragen stellt.
 
-To serve it over HTTP instead:
+Alternativ über HTTP:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>.
+Dann <http://localhost:8000> öffnen.
 
 ---
 
-## Running an exam
+## Ablauf einer Prüfung
 
 ### 1 · Setup
-1. Paste the student list, **one name per line** (copy and paste from Excel or Moodle works).
-   Blank lines and extra spaces are removed. Duplicates are detected, and *Start* stays disabled until they are resolved
-   (*Remove duplicates*, or add an initial if two people really share a name).
-2. Untick the students who are **absent on Day 1**.
-3. Optionally edit the topics, the number of presentation days (default 2) and the mode.
-4. **Start new exam**, or **Load session** to continue a saved exam.
+1. Liste der Studierenden einfügen, **ein Name pro Zeile** (Copy-and-paste aus Excel oder Moodle funktioniert).
+   Leere Zeilen und überzählige Leerzeichen werden entfernt. Doppelte Namen werden erkannt; *Neue Prüfung starten*
+   bleibt gesperrt, bis sie bereinigt sind (*Duplikate entfernen* oder eine Initiale ergänzen, falls zwei Personen gleich heissen).
+2. Personen abwählen, die an **Tag 1 abwesend** sind.
+3. Optional Themen, Anzahl Präsentationstage (Standard 2) und Modus anpassen.
+4. **Neue Prüfung starten** – oder **Session laden**, um eine gespeicherte Prüfung fortzusetzen.
 
-### 2 · Guided mode (default) – the central button leads through each round
+### 2 · Geführter Modus (Standard) – der zentrale Button führt durch jede Runde
 
-| Step | Central button | What happens |
+| Schritt | Zentraler Button | Ablauf |
 |---|---|---|
-| 01 | **SPIN PRESENTER & TOPIC** | Presenter and topic wheels spin and lock. The presenter shows their own implementation of the topic. Everyone else listens and prepares a question. |
-| 02 | **SPIN QUESTIONER** | Only after the presentation: the questioner wheel spins (presenter excluded). Question and discussion follow. |
-| 03 | **COMPLETE ROUND** | The round is recorded and statistics are updated. The next round is ready. |
+| 01 | **PRÄSENTATION & THEMA DREHEN** | Die Räder «Präsentation» und «Thema» drehen sich. Die gezogene Person präsentiert die eigene Umsetzung zum Thema, alle anderen hören zu und bereiten eine Frage vor. |
+| 02 | **FRAGE DREHEN** | Erst nach der Präsentation: Das Rad «Frage» dreht sich (präsentierende Person ausgeschlossen). Danach folgt das Fachgespräch. |
+| 03 | **RUNDE ABSCHLIESSEN** | Die Runde wird registriert, die Statistiken werden aktualisiert, die nächste Runde ist bereit. |
 
-The **SPIN THIS WHEEL** buttons in the wheel hubs follow the same phase rules.
-Corrections are available under *Overview → Controls*: re-spin a wheel (recorded in the history),
-*Presenter absent → re-spin*, discard the open round, undo the last round.
+**Radnaben:** Die Präsentation ist nach der Ziehung **gesperrt**. **Thema** und **Frage** lassen sich jederzeit
+über ihre Radnabe **nochmals drehen** (wird als erneute Drehung in der Historie festgehalten). Der zentrale
+Button bleibt dabei unverändert, *Runde abschliessen* ist also weiterhin möglich.
 
-### 3 · Free mode
-Set in *Settings*. **SPIN ALL** spins every unlocked wheel. Each hub spins its own wheel.
-Results can be **locked**, unlocked and re-drawn. The questioner can only be drawn once a presenter exists,
-so presenter and questioner can never be the same person. Rounds are completed with *Complete round*
-and marked as *free mode* in the history, together with any re-spins.
+Weitere Korrekturen unter *Übersicht → Steuerung*: Präsentation neu drehen, *Präsentierende Person abwesend → neu drehen*,
+offene Runde verwerfen, letzte Runde rückgängig machen.
 
-### 4 · Ending a day / Day 2
-*Overview → Controls → End day* (or the central button once everybody present has presented) shows a
-day summary and asks you to **save the session**.
+### 3 · Freier Modus
+In den *Einstellungen* wählbar. **ALLE DREHEN** dreht alle nicht gesperrten Räder; jede Radnabe dreht ihr eigenes Rad.
+Ergebnisse lassen sich **sperren**, entsperren und neu ziehen. Die Frage kann erst gezogen werden, wenn eine
+Präsentation feststeht – präsentierende und fragende Person sind so nie identisch. Runden werden mit
+*Runde abschliessen* registriert und in der Historie als *freier Modus* (inkl. erneuter Drehungen) markiert.
 
-On Day 2: open the app, **Load session**, choose *Start day 2* and confirm attendance.
-Presentation status, question counts and topic distribution carry over across days.
+### 4 · Tag beenden / Tag 2
+*Übersicht → Steuerung → Tag beenden* (oder der zentrale Button, sobald alle Anwesenden präsentiert haben)
+zeigt eine Tageszusammenfassung und fordert zum **Speichern der Session** auf.
 
-> ⚠️ **Nothing is saved automatically.** Use **Save** (or Ctrl/Cmd + S) regularly. The badge
-> *Unsaved · n rounds* in the top bar shows how much would be lost. Browsers warn before reloading or
-> closing the tab while there are unsaved changes, but this is not reliable on every device (e.g. iOS).
+An Tag 2: App öffnen → **Session laden** → *Tag 2 starten* → Anwesenheit bestätigen.
+Präsentationsstatus, Fragenanzahl und Themenverteilung werden über alle Tage kumuliert.
 
-### Keyboard shortcuts
-`Space` central button · `O` overview · `F` fullscreen · `M` sound on/off · `Ctrl/Cmd + S` save session
+> ⚠️ **Es wird nichts automatisch gespeichert.** Regelmässig **Speichern** (oder Ctrl/Cmd + S). Die Anzeige
+> *Nicht gespeichert · n Runden* zeigt, was verloren ginge. Beim Neuladen oder Schliessen des Tabs warnt der
+> Browser bei ungespeicherten Änderungen – das ist jedoch nicht auf allen Geräten zuverlässig (z. B. iOS).
+
+### Tastenkürzel
+`Leertaste` zentraler Button · `O` Übersicht · `F` Vollbild · `M` Ton an/aus · `Ctrl/Cmd + S` Session speichern
 
 ---
 
-## Fair selection – how the wheels decide
+## Faire Auswahl – wie die Räder entscheiden
 
-Draws use `crypto.getRandomValues()`. **Each segment's size equals its exact selection probability**.
-Options that cannot be selected are not shown on the wheel. The result is drawn first, then the
-wheel is rotated so that the drawn segment stops under the pointer. After every spin the app checks
-that the segment under the pointer is the drawn one. If it is not, the draw is rejected.
+Gezogen wird mit `crypto.getRandomValues()`. **Die Grösse jedes Segments entspricht exakt seiner Auswahlwahrscheinlichkeit**;
+nicht auswählbare Optionen erscheinen nicht auf dem Rad. Zuerst wird das Ergebnis gezogen, dann dreht sich das Rad so,
+dass genau dieses Segment unter dem Zeiger stehen bleibt. Nach jeder Drehung prüft die App, dass das Segment unter dem
+Zeiger dem gezogenen Ergebnis entspricht, andernfalls wird die Ziehung verworfen.
 
-| Wheel | Rule |
+| Rad | Regel |
 |---|---|
-| **Presenter** | Uniform draw among present students who have not presented yet (without replacement). Everyone presents exactly once. |
-| **Topic** | Balanced cycles: uniform draw among the topics drawn least often so far. Every topic appears once before any topic repeats, and at a cycle boundary the previous topic is skipped, so a topic never appears twice in a row. |
-| **Questioner** | Weighted draw among all present students except the presenter: |
+| **Präsentation** | Gleichverteilt unter den anwesenden Personen, die noch nicht präsentiert haben (ohne Zurücklegen). Alle präsentieren genau einmal. |
+| **Thema** | Ausgeglichene Zyklen: gleichverteilt unter den bisher am seltensten gezogenen Themen. Jedes Thema kommt einmal dran, bevor sich eines wiederholt; zu Beginn eines neuen Zyklus wird das zuletzt gezogene Thema übersprungen, damit nie dasselbe Thema zweimal hintereinander folgt. |
+| **Frage** | Gewichtet unter allen Anwesenden ausser der präsentierenden Person: |
 
 ```
-weight = 1 / factor^(questions asked so far)  ×  (bonus, if the student has already presented)
+Gewicht = 1 / Faktor^(bisher gestellte Fragen)  ×  (Bonus, falls bereits präsentiert)
 ```
 
-Defaults: *Question weight factor* **2.0**, *Presentation bonus* **1.5**. Both can be changed in Settings
-(factor 1–4, bonus 1–3). Every present student who is not presenting always has a weight above zero,
-so nobody is excluded because of earlier participation.
+Standard: *Gewichtungsfaktor Fragen* **2.0**, *Präsentationsbonus* **1.5** – beides in den Einstellungen anpassbar
+(Faktor 1–4, Bonus 1–3). Jede anwesende, nicht präsentierende Person hat immer ein Gewicht grösser als null;
+niemand wird aufgrund der bisherigen Beteiligung ausgeschlossen.
 
-Absent students are excluded from both person wheels for that day.
-Statistics are only updated on **Complete round**, and spins are blocked while a wheel is turning.
-
----
-
-## Files
-
-**Session (JSON)** – complete state: schema version, export time, students with IDs, attendance per day,
-round history (presenter, topic, questioner, day, mode, re-spins), current day, open round and settings.
-A human-readable `derived` block is included for information. On import it is ignored and all statistics
-are recomputed from the history. Imported files are validated strictly, and invalid files are rejected
-without touching the current state.
-
-**Statistics (CSV)** – UTF-8 with BOM, semicolon-separated (opens directly in Excel with Swiss or German settings):
-name, attendance per day, presentation status, day, round and topic, questions per day and in total.
-
-> Session and CSV files contain personal data. `.gitignore` keeps `*.json` and `*.csv` out of the repository.
-> Never commit real student lists.
+Abwesende sind für den betreffenden Tag von beiden Personen-Rädern ausgeschlossen.
+Statistiken werden erst bei **Runde abschliessen** aktualisiert; während einer Drehung sind weitere Ziehungen gesperrt.
 
 ---
 
-## Privacy
+## Dateien
 
-All data is processed only in the browser tab. The app loads no external fonts, scripts or trackers
-and sends nothing over the network. When deployed with `render.yaml`, the header
-`Content-Security-Policy: connect-src 'none'` makes network requests from the page technically impossible.
+**Session (JSON)** – vollständiger Zustand: Schema-Version, Exportzeitpunkt, Studierende mit IDs, Anwesenheit pro Tag,
+Rundenhistorie (Präsentation, Thema, Frage, Tag, Modus, erneute Drehungen), aktueller Tag, offene Runde und Einstellungen.
+Ein lesbarer `derived`-Block dient nur zur Information; beim Import wird er ignoriert und alle Statistiken werden aus der
+Historie neu berechnet. Importierte Dateien werden streng validiert – ungültige Dateien werden abgelehnt, ohne den
+aktuellen Stand zu verändern.
+
+**Statistik (CSV)** – UTF-8 mit BOM, Semikolon als Trennzeichen (öffnet direkt in Excel mit Schweizer/deutscher
+Ländereinstellung): Name, Anwesenheit pro Tag, Präsentationsstatus, Tag/Runde/Thema der Präsentation,
+Fragen pro Tag und total.
+
+> Session- und CSV-Dateien enthalten Personendaten. `.gitignore` schliesst `*.json` und `*.csv` vom Repository aus –
+> echte Listen nie committen.
 
 ---
 
-## Deployment on Render (free static site)
+## Datenschutz
 
-1. Push this folder to a GitHub repository (`index.html` must be in the repository root).
-2. On <https://dashboard.render.com> choose one of these:
-   - **New → Blueprint**, then select the repository. `render.yaml` sets everything up, including the security headers.
-   - Or **New → Static Site**, then select the repository, and use:
-     - **Build Command:** *(leave empty, or `echo ok`)*
+Alle Daten werden ausschliesslich im Browser-Tab verarbeitet. Die App lädt keine externen Schriften, Skripte oder
+Tracker und überträgt nichts. Mit `render.yaml` ausgeliefert, verhindert der Header
+`Content-Security-Policy: connect-src 'none'` Netzwerkanfragen der Seite auch technisch.
+
+---
+
+## Deployment auf Render (kostenlose Static Site)
+
+1. Diesen Ordner in ein GitHub-Repository pushen (`index.html` im Wurzelverzeichnis).
+2. Auf <https://dashboard.render.com> eine der beiden Varianten wählen:
+   - **New → Blueprint** und das Repository auswählen – `render.yaml` richtet alles inkl. Security Headers ein.
+   - Oder **New → Static Site** und das Repository auswählen, mit:
+     - **Build Command:** *(leer lassen oder `echo ok`)*
      - **Publish Directory:** `.`
-3. Every push to the default branch redeploys automatically.
+3. Jeder Push auf den Standard-Branch löst automatisch ein neues Deployment aus.
 
-No backend, environment variables or build tools are required.
+Weder Backend noch Umgebungsvariablen oder Build-Werkzeuge sind nötig.
 
 ---
 
-## Development & tests
+## Entwicklung & Tests
 
-The selection logic in `app.js` (`Logic`) consists of pure functions without DOM access and is tested with
-Node's built-in test runner (Node ≥ 18, no packages):
+Die Auswahllogik in `app.js` (`Logic`) besteht aus reinen Funktionen ohne DOM-Zugriff und wird mit dem in Node
+eingebauten Test-Runner geprüft (Node ≥ 18, keine Pakete):
 
 ```bash
 node --test tests/logic.test.js
 ```
 
-The tests cover parsing and duplicates, the weight formula, segment geometry (the drawn segment always ends
-under the pointer, checked over 20,000 random cases), a Monte Carlo frequency check, presenting exactly once,
-topic balance, the phase state machine, attendance, undo, multi-day flow, JSON round trip and validation, and CSV escaping.
+Abgedeckt sind u. a. Parsing und Duplikate, die Gewichtungsformel, die Segmentgeometrie (das gezogene Segment
+landet in 20'000 Zufallsfällen immer unter dem Zeiger), eine Monte-Carlo-Prüfung der Häufigkeiten, «jede Person
+präsentiert genau einmal», die Themenbalance, die Phasen-State-Machine, Anwesenheit, Undo, mehrere Tage,
+JSON-Export/-Import inkl. Validierung sowie das CSV-Escaping.

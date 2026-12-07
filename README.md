@@ -130,6 +130,19 @@ Fragen pro Tag und total.
 
 ---
 
+## Gestaltung
+
+Die Oberfläche folgt dem FHNW-Styleguide (Bootstrap V5.3.1, Referenz unter `docs/fhnw-bootstrap-v5/`):
+Schwarz, FHNW-Gelb `#FDE703` und die warmen Grautöne, eckige Formen, Schrift Inter, Buttons schwarz → gelb beim Hover,
+Tabs mit gelber Unterstreichung, Überschriften mit gelbem bzw. grauem Strich. Bootstrap selbst, jQuery und die
+CDN-Ressourcen der Vorlage werden **nicht** eingebunden. Nur die Design-Tokens sind in `style.css` übernommen, damit die
+App ohne externe Abhängigkeiten und mit strikter CSP läuft. Inter liegt lokal unter `fonts/` (SIL Open Font License,
+`fonts/OFL.txt`).
+
+Die Farben der drei Räder (Blau/Ocker/Grün) bleiben bewusst eigenständig, damit sie auf dem Beamer klar
+unterscheidbar sind. Die Farbe des Rahmens ist die CSS-Variable `--frame` in `style.css` (z. B. `#C4412E` für den
+ursprünglichen roten Rahmen).
+
 ## Datenschutz
 
 Alle Daten werden ausschliesslich im Browser-Tab verarbeitet. Die App lädt keine externen Schriften, Skripte oder
